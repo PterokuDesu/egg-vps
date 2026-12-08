@@ -1,0 +1,71 @@
+{
+    "meta": {
+        "version": "PTDL_v2",
+        "update_url": null
+    },
+    "exported_at": "2026-12-08T20:04:19+00:00",
+    "name": "VPS Container (SSH, Linux)",
+    "author": "support@pterokudesu.com",
+    "description": "Sistem Linux lengkap (Debian, Ubuntu, Alpine, AlmaLinux, Rocky, Fedora, Arch, Kali, openSUSE) yang bisa diakses lewat SSH sebagai root. Berjalan sebagai container: tanpa systemd, Docker, atau kernel sendiri.",
+    "features": null,
+    "docker_images": {
+        "VPS Container": "ghcr.io/pterokudesu/egg-vps:latest"
+    },
+    "file_denylist": [],
+    "startup": "vps-start",
+    "config": {
+        "files": "{}",
+        "startup": "{\n    \"done\": \"SSH siap\",\n    \"userInteraction\": []\n}",
+        "logs": "{}",
+        "stop": "^C"
+    },
+    "scripts": {
+        "installation": {
+            "script": "#!/bin/sh\nmkdir -p /mnt/server\necho \"Instalasi selesai. Sistem Linux dipasang saat server pertama kali dinyalakan.\"\n",
+            "container": "ghcr.io/pterodactyl/installers:alpine",
+            "entrypoint": "ash"
+        }
+    },
+    "variables": [
+        {
+            "name": "Sistem operasi",
+            "description": "Dipilih saat server pertama kali dinyalakan, lalu dipasang sekali. Pilihan: debian-13, debian-12, ubuntu-24.04, ubuntu-26.04, ubuntu-22.04, alpine-3.23, alpine-3.22, almalinux-10, almalinux-9, rocky-10, rocky-9, fedora-44, fedora-43, arch, kali, opensuse-tumbleweed. Mengganti nilai ini setelah terpasang tidak mengubah sistem; ketik 'reinstall' di Console untuk memasang ulang.",
+            "env_variable": "DISTRO",
+            "default_value": "debian-13",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:debian-13,debian-12,ubuntu-24.04,ubuntu-26.04,ubuntu-22.04,alpine-3.23,alpine-3.22,almalinux-10,almalinux-9,rocky-10,rocky-9,fedora-44,fedora-43,arch,kali,opensuse-tumbleweed",
+            "field_type": "text"
+        },
+        {
+            "name": "Password root",
+            "description": "Kosongkan agar dibuatkan password acak yang ditampilkan di Console saat pertama kali. Isi (minimal 8 karakter) untuk menentukan sendiri; mengubah nilai ini akan mengganti password root.",
+            "env_variable": "ROOT_PASSWORD",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|min:8|max:64",
+            "field_type": "text"
+        },
+        {
+            "name": "Public key SSH",
+            "description": "Opsional. Tempel satu baris public key (ssh-ed25519 AAAA...) untuk login tanpa password.",
+            "env_variable": "SSH_PUBLIC_KEY",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:2000",
+            "field_type": "text"
+        },
+        {
+            "name": "Izinkan port forwarding SSH",
+            "description": "0 = tidak, 1 = ya. Tunnel SSH (ssh -L, ssh -R) dimatikan secara default.",
+            "env_variable": "ALLOW_FORWARDING",
+            "default_value": "0",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|boolean",
+            "field_type": "text"
+        }
+    ]
+}

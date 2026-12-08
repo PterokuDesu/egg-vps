@@ -1,0 +1,75 @@
+name: Build image
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['Dockerfile', 'docker/**', 'tests/**', '.github/workflows/build.yml']
+  schedule:
+    - cron: '0 3 1 * *'
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  test:
+    name: ${{ matrix.distro }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    continue-on-error: ${{ matrix.beta }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {distro: debian-13, beta: false}
+          - {distro: debian-12, beta: false}
+          - {distro: ubuntu-24.04, beta: false}
+          - {distro: ubuntu-26.04, beta: false}
+          - {distro: ubuntu-22.04, beta: false}
+          - {distro: alpine-3.23, beta: false}
+          - {distro: alpine-3.22, beta: false}
+          - {distro: almalinux-10, beta: false}
+          - {distro: almalinux-9, beta: false}
+          - {distro: rocky-10, beta: false}
+          - {distro: rocky-9, beta: false}
+          - {distro: fedora-44, beta: true}
+          - {distro: fedora-43, beta: true}
+          - {distro: arch, beta: true}
+          - {distro: kali, beta: true}
+          - {distro: opensuse-tumbleweed, beta: true}
+    steps:
+      - uses: actions/checkout@v7
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq sshpass
+      - uses: docker/setup-buildx-action@v4
+      - name: Build (lokal, untuk diuji)
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          load: true
+          tags: vps-test:latest
+          cache-from: type=gha,scope=vps
+          cache-to: type=gha,mode=max,scope=vps
+      - name: Smoke test
+        run: bash tests/smoke.sh vps-test:latest ${{ matrix.distro }}
+
+  push:
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Nama owner huruf kecil (syarat ghcr.io)
+        run: echo "OWNER=${GITHUB_REPOSITORY_OWNER,,}" >> "$GITHUB_ENV"
+      - uses: docker/setup-buildx-action@v4
+      - uses: docker/login-action@v4
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Push
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ghcr.io/${{ env.OWNER }}/egg-vps:latest
+          cache-from: type=gha,scope=vps
