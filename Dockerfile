@@ -9,8 +9,7 @@ ARG DROPBEAR_REF=28216cd9af822732a1549b78621c2ea9a76a0fe5
 RUN git clone --recurse-submodules https://github.com/proot-me/proot /src/proot \
  && cd /src/proot && git checkout "$PROOT_REF" && git submodule update --init --recursive \
  && test -f lib/uthash/include/uthash.h \
- && make -C src loader.elf build.h WITHOUT_PYTHON=1 \
- && CFLAGS="-std=gnu17" make -C src proot WITHOUT_PYTHON=1 \
+ && CFLAGS="-std=gnu17" make -C src proot WITHOUT_PYTHON=1 HAS_LOADER_32BIT= \
  && install -D src/proot /out/bin/proot \
  && /out/bin/proot --version
 
