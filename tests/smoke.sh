@@ -52,12 +52,13 @@ echo "== 2. paket bisa dipasang =="
 if ! sshpass -p "$PW" "${SSH[@]}" root@127.0.0.1 "$PKG && nano --version | head -n1"; then
     echo "--- DIAGNOSA ---"
     sshpass -p "$PW" "${SSH[@]}" root@127.0.0.1 '
-        echo "[usermode]"; apk --usermode add nano 2>&1 | tail -n 5; echo "rc=$?"
-        echo "[verbose]"; apk add -vv nano 2>&1 | tail -n 15
-        echo "[db]"; ls -ld /lib/apk/db /lib/apk/db/* 2>&1
-        echo "[mount]"; df / 2>&1; touch /lib/apk/db/x && echo "tulis-ok" && rm /lib/apk/db/x
-        echo "[chown]"; touch /root/t && chown 0:0 /root/t && echo "chown-ok"
-        echo "[link]"; ln /root/t /root/t2 && echo "link-ok"
+        echo "[versi]"; apk --version
+        echo "[cache]"; ls -ld /var/cache/apk /etc/apk/cache 2>&1
+        echo "[jaringan]"; wget -q -O /dev/null https://dl-cdn.alpinelinux.org/alpine/v3.23/main/x86_64/APKINDEX.tar.gz && echo "unduh-ok"
+        echo "[update]"; apk update -vv 2>&1 | tail -n 6
+        echo "[tanpa-cache]"; apk --no-cache update -vv 2>&1 | tail -n 6
+        echo "[rename]"; echo a > /root/r1 && mv /root/r1 /root/r2 && echo "rename-ok"
+        echo "[chmod]"; chmod 600 /root/r2 && echo "chmod-ok"
     ' 2>&1 || true
     fail "pemasangan paket gagal"
 fi
