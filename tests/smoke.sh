@@ -49,10 +49,10 @@ echo "$out"
 [ "$(echo "$out" | sed -n 3p)" = "42" ] || fail "perintah tidak dieksekusi"
 
 echo "== 2. paket bisa dipasang =="
-if ! sshpass -p "$PW" "${SSH[@]}" root@127.0.0.1 "$PKG && nano --version | head -n1"; then
-    echo "--- DIAGNOSA (keluaran lengkap) ---"
-    PKGV="$(printf '%s' "$PKG" | sed 's#>/dev/null##g')"
-    sshpass -p "$PW" "${SSH[@]}" root@127.0.0.1 "$PKGV 2>&1 | tail -n 40" || true
+PKGV="$(printf '%s' "$PKG" | sed 's#>/dev/null##g')"
+if ! sshpass -p "$PW" "${SSH[@]}" root@127.0.0.1 "( $PKGV ) > /root/pkg.log 2>&1 && nano --version | head -n1"; then
+    echo "--- LOG PEMASANGAN PAKET (percobaan pertama) ---"
+    sshpass -p "$PW" "${SSH[@]}" root@127.0.0.1 'tail -n 45 /root/pkg.log' || true
     fail "pemasangan paket gagal"
 fi
 
