@@ -72,6 +72,7 @@ install_rootfs() {
         return 1
     fi
     rm -f "$HOME_DIR/.rootfs.err"
+    chmod u+rwx "$ROOTFS" "$ROOTFS/root" 2>/dev/null || true
     mkdir -p "$META"
     echo "$DISTRO" > "$META/distro"
     return 0
@@ -86,7 +87,7 @@ else
     [ "$installed" != "$DISTRO" ] && warn "Sistem terpasang adalah $installed. Untuk ganti ke $DISTRO jalankan perintah: reinstall"
 fi
 
-PROOT_ARGS=(-0 -L --link2symlink --sysvipc --kill-on-exit -r "$ROOTFS" -b /dev -b /proc -b /sys -w /root)
+PROOT_ARGS=(-0 --link2symlink --kill-on-exit -r "$ROOTFS" -b /dev -b /proc -b /sys -w /root)
 guest() {
     proot "${PROOT_ARGS[@]}" /usr/bin/env -i HOME=/root TERM="${TERM:-xterm}" LANG=C.UTF-8 TZ="${TZ:-UTC}" \
         PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "$@"
@@ -137,6 +138,7 @@ elif [ "$FIRST_RUN" = "1" ]; then
     set_root_password "$SHOW_PW"; echo generated > "$META/pw.stamp"
 fi
 
+chmod u+rwx "$ROOTFS" "$ROOTFS/root" 2>/dev/null || true
 mkdir -p "$ROOTFS/root/.ssh"; chmod 700 "$ROOTFS/root/.ssh"
 if [ -n "${SSH_PUBLIC_KEY:-}" ]; then
     printf '%s\n' "$SSH_PUBLIC_KEY" > "$ROOTFS/root/.ssh/authorized_keys"

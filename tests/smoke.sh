@@ -49,7 +49,12 @@ echo "$out"
 [ "$(echo "$out" | sed -n 3p)" = "42" ] || fail "perintah tidak dieksekusi"
 
 echo "== 2. paket bisa dipasang =="
-sshpass -p "$PW" "${SSH[@]}" root@127.0.0.1 "$PKG && nano --version | head -n1" || fail "pemasangan paket gagal"
+if ! sshpass -p "$PW" "${SSH[@]}" root@127.0.0.1 "$PKG && nano --version | head -n1"; then
+    echo "--- DIAGNOSA (keluaran lengkap) ---"
+    PKGV="$(printf '%s' "$PKG" | sed 's#>/dev/null##g')"
+    sshpass -p "$PW" "${SSH[@]}" root@127.0.0.1 "$PKGV 2>&1 | tail -n 40" || true
+    fail "pemasangan paket gagal"
+fi
 
 echo "== 3. password salah ditolak =="
 if sshpass -p "salah-sekali" "${SSH[@]}" -o NumberOfPasswordPrompts=1 root@127.0.0.1 true 2>/dev/null; then fail "password salah diterima"; fi
@@ -68,6 +73,10 @@ start -e ROOT_PASSWORD='Password-Baru-456' -e SSH_PUBLIC_KEY="$(cat "$DIR/../vps
 [ "$("${SSH[@]}" -i "$DIR/../vps-key" -o PasswordAuthentication=no root@127.0.0.1 'echo key-ok')" = "key-ok" ] || fail "login dengan key gagal"
 
 echo "== 5. forwarding dimatikan secara default =="
-if "${SSH[@]}" -i "$DIR/../vps-key" -o ExitOnForwardFailure=yes -L 28080:127.0.0.1:2222 root@127.0.0.1 true 2>/dev/null; then fail "forwarding seharusnya ditolak"; fi
+"${SSH[@]}" -i "$DIR/../vps-key" -f -N -o ExitOnForwardFailure=yes -L 28080:127.0.0.1:2222 root@127.0.0.1
+sleep 1
+banner="$(timeout 8 bash -c 'exec 3<>/dev/tcp/127.0.0.1/28080; head -c 4 <&3' 2>/dev/null || true)"
+pkill -f "28080:127.0.0.1:2222" || true
+[ "$banner" != "SSH-" ] || fail "forwarding seharusnya ditolak"
 
 echo "SEMUA UJI LULUS"

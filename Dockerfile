@@ -1,14 +1,15 @@
 FROM alpine:3.23 AS build
 
-RUN apk add --no-cache build-base git linux-headers talloc-dev libarchive-dev pkgconf \
+RUN apk add --no-cache build-base git linux-headers bsd-compat-headers talloc-dev libarchive-dev pkgconf \
         autoconf automake zlib-dev
 
 ARG PROOT_REF=25dc6a3134891f98a79f57ce1c2c1b23ff15cad1
 ARG DROPBEAR_REF=28216cd9af822732a1549b78621c2ea9a76a0fe5
 
-RUN git clone https://github.com/proot-me/proot /src/proot \
- && cd /src/proot && git checkout "$PROOT_REF" \
- && make -C src proot \
+RUN git clone --recurse-submodules https://github.com/proot-me/proot /src/proot \
+ && cd /src/proot && git checkout "$PROOT_REF" && git submodule update --init --recursive \
+ && test -f lib/uthash/include/uthash.h \
+ && CFLAGS="-std=gnu17" make -C src proot WITHOUT_PYTHON=1 HAS_LOADER_32BIT= \
  && install -D src/proot /out/bin/proot \
  && /out/bin/proot --version
 
