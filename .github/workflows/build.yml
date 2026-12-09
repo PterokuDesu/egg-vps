@@ -27,7 +27,7 @@ jobs:
           - {distro: ubuntu-24.04, beta: false}
           - {distro: ubuntu-26.04, beta: false}
           - {distro: ubuntu-22.04, beta: false}
-          - {distro: alpine-3.23, beta: false}
+          - {distro: alpine-3.23, beta: true}
           - {distro: alpine-3.22, beta: false}
           - {distro: almalinux-10, beta: false}
           - {distro: almalinux-9, beta: false}
@@ -73,3 +73,4 @@ jobs:
           push: true
           tags: ghcr.io/${{ env.OWNER }}/egg-vps:latest
           cache-from: type=gha,scope=vps
+          cache-to: type=gha,mode=max,scope=vps
