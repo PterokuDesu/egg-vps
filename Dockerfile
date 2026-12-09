@@ -1,6 +1,6 @@
 FROM alpine:3.23 AS build
 
-RUN apk add --no-cache build-base git linux-headers talloc-dev libarchive-dev pkgconf \
+RUN apk add --no-cache build-base git linux-headers bsd-compat-headers talloc-dev libarchive-dev pkgconf \
         autoconf automake zlib-dev
 
 ARG PROOT_REF=25dc6a3134891f98a79f57ce1c2c1b23ff15cad1
