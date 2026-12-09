@@ -86,7 +86,7 @@ else
     [ "$installed" != "$DISTRO" ] && warn "Sistem terpasang adalah $installed. Untuk ganti ke $DISTRO jalankan perintah: reinstall"
 fi
 
-PROOT_ARGS=(-0 -L --link2symlink --sysvipc --kill-on-exit -r "$ROOTFS" -b /dev -b /proc -b /sys -w /root)
+PROOT_ARGS=(-0 --link2symlink --sysvipc --kill-on-exit -r "$ROOTFS" -b /dev -b /proc -b /sys -w /root)
 guest() {
     proot "${PROOT_ARGS[@]}" /usr/bin/env -i HOME=/root TERM="${TERM:-xterm}" LANG=C.UTF-8 TZ="${TZ:-UTC}" \
         PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin "$@"
