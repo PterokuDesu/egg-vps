@@ -49,7 +49,18 @@ echo "$out"
 [ "$(echo "$out" | sed -n 3p)" = "42" ] || fail "perintah tidak dieksekusi"
 
 echo "== 2. paket bisa dipasang =="
-sshpass -p "$PW" "${SSH[@]}" root@127.0.0.1 "$PKG && nano --version | head -n1" || fail "pemasangan paket gagal"
+if ! sshpass -p "$PW" "${SSH[@]}" root@127.0.0.1 "$PKG && nano --version | head -n1"; then
+    echo "--- DIAGNOSA ---"
+    sshpass -p "$PW" "${SSH[@]}" root@127.0.0.1 '
+        echo "[usermode]"; apk --usermode add nano 2>&1 | tail -n 5; echo "rc=$?"
+        echo "[verbose]"; apk add -vv nano 2>&1 | tail -n 15
+        echo "[db]"; ls -ld /lib/apk/db /lib/apk/db/* 2>&1
+        echo "[mount]"; df / 2>&1; touch /lib/apk/db/x && echo "tulis-ok" && rm /lib/apk/db/x
+        echo "[chown]"; touch /root/t && chown 0:0 /root/t && echo "chown-ok"
+        echo "[link]"; ln /root/t /root/t2 && echo "link-ok"
+    ' 2>&1 || true
+    fail "pemasangan paket gagal"
+fi
 
 echo "== 3. password salah ditolak =="
 if sshpass -p "salah-sekali" "${SSH[@]}" -o NumberOfPasswordPrompts=1 root@127.0.0.1 true 2>/dev/null; then fail "password salah diterima"; fi
