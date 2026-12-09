@@ -45,38 +45,50 @@ Dibuat dan dipakai di [PterokuDesu](https://www.pterokudesu.com). Sistem Linux p
 | Kali Linux | `kali` |
 | openSUSE | `opensuse-tumbleweed` |
 
-Sistem diunduh dari server image resmi Linux Containers saat server pertama kali dinyalakan (sekitar 1 sampai 3 menit), diverifikasi checksum, lalu tersimpan di folder `rootfs`. Setelah itu server menyala dalam hitungan detik.
+Sistem diunduh dari server image resmi Linux Containers saat server pertama kali dinyalakan (sekitar 1 sampai 3 menit), diverifikasi checksum, lalu dipasang langsung di folder server. Setelah itu server menyala dalam hitungan detik.
 
 ## Cara pakai
 
 1. Buat server dengan egg ini dan pilih **Sistem operasi**.
-2. Nyalakan. Password root awal tampil di Console.
+2. Nyalakan. Kartu akses SSH (alamat, port, username, password) tampil di Console.
 3. Login dari mana saja:
 
 ```
 ssh root@alamat-server -p port-server
 ```
 
-Alamat dan port ada di tab **Network** server. Untuk login tanpa password, isi **Public key SSH** dengan public key kamu.
+Alamat dan port juga ada di tab **Network** server. Untuk login tanpa password, isi **Public key SSH** dengan public key kamu.
+
+## Folder Server & SSH Satu Dunia
+
+Isi folder server di Files dan SFTP adalah sistem Linux itu sendiri: `bin`, `etc`, `usr`, `home`, `root`, dan seterusnya. Apa pun yang kamu buat atau ubah di Files langsung terlihat di SSH, dan sebaliknya (misalnya `/root` di SSH adalah folder `root` di Files). Hati-hati saat menghapus folder sistem seperti `etc` atau `bin`; kalau sistem rusak, ketik `reinstall` di Console.
 
 ## Perintah Console
 
 | Perintah | Fungsi |
 |---|---|
 | `help` | Daftar perintah |
-| `status` | Info sistem, RAM, dan disk |
+| `info` | Tampilkan ulang kartu akses SSH |
+| `status` | Info sistem, uptime, RAM, dan disk |
 | `password` | Buat password root baru yang acak |
-| `reinstall yes` | Hapus semua data dan pasang ulang |
+| `distros` | Daftar distro yang tersedia |
+| `reinstall [distro]` | Hapus semua data dan pasang ulang (ada konfirmasi `[y/N]`, password ikut direset) |
 | lainnya | Dijalankan sebagai root di dalam sistem Linux |
+
+`reinstall debian-12` memasang ulang dengan distro lain tanpa mengubah variabel di panel dan tanpa perlu menekan Restart.
 
 ## Variabel
 
 | Variabel | Default | Keterangan |
 |---|---|---|
 | `DISTRO` | `debian-13` | Sistem operasi, dipilih saat pertama kali |
+| `PAKET_AWAL` | `dasar` | `minimal` tanpa paket tambahan, `dasar` nano, curl, wget, git, unzip, htop, `pengembang` dasar ditambah kompiler dan Python |
+| `PAKET_TAMBAHAN` | kosong | Nama paket dipisah spasi, dipasang sekali bersama paket awal (contoh: `ffmpeg nodejs`) |
 | `ROOT_PASSWORD` | kosong | Kosong berarti password acak. Mengubah nilainya mengganti password root |
 | `SSH_PUBLIC_KEY` | kosong | Satu baris public key untuk login tanpa password |
 | `ALLOW_FORWARDING` | `0` | `1` mengizinkan tunnel SSH (`ssh -L`, `ssh -R`) |
+
+`PAKET_AWAL` dan `PAKET_TAMBAHAN` hanya berlaku saat pemasangan pertama dan setelah `reinstall`.
 
 ## Batasan
 
@@ -86,7 +98,8 @@ Ini sistem Linux yang berjalan sebagai container, bukan VPS dengan kernel sendir
 - Tidak bisa menjalankan Docker, VPN kernel (WireGuard, OpenVPN TUN), atau mengubah pengaturan kernel.
 - Akses root bersifat tiruan: cukup untuk memasang paket dan mengatur sistem, bukan untuk operasi tingkat kernel.
 - Program yang banyak memanggil sistem (kompilasi besar, database berat) lebih lambat dibanding VPS biasa.
-- `ping` dan alat berbasis socket mentah bisa tidak berfungsi.
+- Perintah seperti `free`, `top`, dan `uptime` menampilkan angka milik node, bukan jatah server. Batas RAM yang sebenarnya ada di perintah `status` Console dan di panel.
+- Alpine 3.23 belum bisa memasang paket (`apk` versi 3 belum kompatibel). Pakai Alpine 3.22.
 - Port yang bisa diakses dari luar hanya port yang dialokasikan ke server.
 
 ## Lisensi

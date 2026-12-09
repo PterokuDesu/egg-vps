@@ -3,7 +3,7 @@
         "version": "PTDL_v2",
         "update_url": null
     },
-    "exported_at": "2026-12-08T20:04:19+00:00",
+    "exported_at": "2026-12-09T11:21:58+00:00",
     "name": "VPS Container (SSH, Linux)",
     "author": "support@pterokudesu.com",
     "description": "Sistem Linux lengkap (Debian, Ubuntu, Alpine, AlmaLinux, Rocky, Fedora, Arch, Kali, openSUSE) yang bisa diakses lewat SSH sebagai root. Berjalan sebagai container: tanpa systemd, Docker, atau kernel sendiri.",
@@ -15,7 +15,7 @@
     "startup": "vps-start",
     "config": {
         "files": "{}",
-        "startup": "{\n    \"done\": \"SSH siap\",\n    \"userInteraction\": []\n}",
+        "startup": "{\n    \"done\": \"SSH AKTIF\",\n    \"userInteraction\": []\n}",
         "logs": "{}",
         "stop": "^C"
     },
@@ -29,7 +29,7 @@
     "variables": [
         {
             "name": "Sistem operasi",
-            "description": "Dipilih saat server pertama kali dinyalakan, lalu dipasang sekali. Pilihan: debian-13, debian-12, ubuntu-24.04, ubuntu-26.04, ubuntu-22.04, alpine-3.23, alpine-3.22, almalinux-10, almalinux-9, rocky-10, rocky-9, fedora-44, fedora-43, arch, kali, opensuse-tumbleweed. Mengganti nilai ini setelah terpasang tidak mengubah sistem; ketik 'reinstall' di Console untuk memasang ulang.",
+            "description": "Dipilih saat server pertama kali dinyalakan, lalu dipasang sekali. Mengganti nilai ini setelah terpasang tidak mengubah sistem; ketik 'reinstall <distro>' di Console untuk memasang ulang (menghapus semua data).",
             "env_variable": "DISTRO",
             "default_value": "debian-13",
             "user_viewable": true,
@@ -55,6 +55,26 @@
             "user_viewable": true,
             "user_editable": true,
             "rules": "nullable|string|max:2000",
+            "field_type": "text"
+        },
+        {
+            "name": "Paket awal",
+            "description": "Dipasang sekali saat sistem pertama kali dipasang. minimal = tanpa paket tambahan, dasar = nano, curl, wget, git, unzip, htop, pengembang = dasar ditambah kompiler dan Python.",
+            "env_variable": "PAKET_AWAL",
+            "default_value": "dasar",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "required|string|in:minimal,dasar,pengembang",
+            "field_type": "text"
+        },
+        {
+            "name": "Paket tambahan",
+            "description": "Opsional. Nama paket dipisah spasi (contoh: ffmpeg nodejs), dipasang sekali bersama paket awal lewat pengelola paket distro yang dipilih.",
+            "env_variable": "PAKET_TAMBAHAN",
+            "default_value": "",
+            "user_viewable": true,
+            "user_editable": true,
+            "rules": "nullable|string|max:200",
             "field_type": "text"
         },
         {

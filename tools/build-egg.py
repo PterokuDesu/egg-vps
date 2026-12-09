@@ -31,7 +31,7 @@ def var(name, desc, env, default, rules):
 
 variables = [
     var("Sistem operasi",
-        "Dipilih saat server pertama kali dinyalakan, lalu dipasang sekali. Pilihan: " + ", ".join(distros) + ". Mengganti nilai ini setelah terpasang tidak mengubah sistem; ketik 'reinstall' di Console untuk memasang ulang.",
+        "Dipilih saat server pertama kali dinyalakan, lalu dipasang sekali. Pilihan: " + ", ".join(distros) + ". Mengganti nilai ini setelah terpasang tidak mengubah sistem; ketik 'reinstall <distro>' di Console untuk memasang ulang (menghapus semua data).",
         "DISTRO", "debian-13", "required|string|in:" + ",".join(distros)),
     var("Password root",
         "Kosongkan agar dibuatkan password acak yang ditampilkan di Console saat pertama kali. Isi (minimal 8 karakter) untuk menentukan sendiri; mengubah nilai ini akan mengganti password root.",
@@ -39,6 +39,12 @@ variables = [
     var("Public key SSH",
         "Opsional. Tempel satu baris public key (ssh-ed25519 AAAA...) untuk login tanpa password.",
         "SSH_PUBLIC_KEY", "", "nullable|string|max:2000"),
+    var("Paket awal",
+        "Dipasang sekali saat sistem pertama kali dipasang. minimal = tanpa paket tambahan, dasar = nano, curl, wget, git, unzip, htop, pengembang = dasar ditambah kompiler dan Python.",
+        "PAKET_AWAL", "dasar", "required|string|in:minimal,dasar,pengembang"),
+    var("Paket tambahan",
+        "Opsional. Nama paket dipisah spasi (contoh: ffmpeg nodejs), dipasang sekali bersama paket awal lewat pengelola paket distro yang dipilih.",
+        "PAKET_TAMBAHAN", "", "nullable|string|max:200"),
     var("Izinkan port forwarding SSH",
         "0 = tidak, 1 = ya. Tunnel SSH (ssh -L, ssh -R) dimatikan secara default.",
         "ALLOW_FORWARDING", "0", "required|boolean"),
@@ -56,7 +62,7 @@ egg = {
     "startup": "vps-start",
     "config": {
         "files": "{}",
-        "startup": json.dumps({"done": "SSH siap", "userInteraction": []}, indent=4),
+        "startup": json.dumps({"done": "SSH AKTIF", "userInteraction": []}, indent=4),
         "logs": "{}",
         "stop": "^C",
     },

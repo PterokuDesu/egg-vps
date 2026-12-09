@@ -26,10 +26,10 @@ start() {
     docker rm -f "$NAME" >/dev/null 2>&1 || true
     docker run -d --name "$NAME" --user 1234:1234 --read-only --tmpfs /tmp:rw,exec,nosuid \
         --cap-drop ALL --security-opt no-new-privileges -v "$DIR":/home/container \
-        -e STARTUP=vps-start -e SERVER_PORT=2222 -e DISTRO="$DISTRO" "$@" \
+        -e STARTUP=vps-start -e SERVER_PORT=2222 -e DISTRO="$DISTRO" -e PAKET_AWAL="${PAKET_AWAL_TEST:-minimal}" "$@" \
         -p "$PORT":2222 "$IMG" >/dev/null
     for _ in $(seq 1 900); do
-        docker logs "$NAME" 2>&1 | grep -q "SSH siap" && { sleep 1; return 0; }
+        docker logs "$NAME" 2>&1 | grep -q "SSH AKTIF" && { sleep 1; return 0; }
         [ "$(docker inspect -f '{{.State.Running}}' "$NAME")" = "true" ] || fail "container berhenti sebelum SSH siap"
         sleep 1
     done
@@ -40,7 +40,8 @@ SSH=(ssh -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel
 
 echo "== 1. pasang sistem dan login dengan password acak =="
 start
-PW="$(docker logs "$NAME" 2>&1 | sed -n 's/^Password root awal: //p' | head -n1)"
+get_pw() { docker logs "$NAME" 2>&1 | sed 's/\x1b\[[0-9;]*m//g' | sed -n 's/^Password : //p' | head -n1; }
+PW="$(get_pw)"
 [ -n "$PW" ] || fail "password awal tidak tampil di Console"
 out="$(sshpass -p "$PW" "${SSH[@]}" root@127.0.0.1 '. /etc/os-release; id -u; echo $ID; echo $((6*7))')"
 echo "$out"
@@ -78,5 +79,14 @@ sleep 1
 banner="$(timeout 8 bash -c 'exec 3<>/dev/tcp/127.0.0.1/28080; head -c 4 <&3' 2>/dev/null || true)"
 pkill -f "28080:127.0.0.1:2222" || true
 [ "$banner" != "SSH-" ] || fail "forwarding seharusnya ditolak"
+
+if [[ "$DISTRO" =~ ^(debian-13|alpine-3.22|rocky-9)$ ]]; then
+    echo "== 6. paket awal (dasar) terpasang otomatis =="
+    docker rm -f "$NAME" >/dev/null 2>&1 || true
+    DIR="$(mktemp -d)"; chmod 777 "$DIR"
+    PAKET_AWAL_TEST=dasar start
+    PW="$(get_pw)"; [ -n "$PW" ] || fail "password awal tidak tampil (uji paket awal)"
+    sshpass -p "$PW" "${SSH[@]}" root@127.0.0.1 'command -v nano && command -v git && command -v wget && command -v curl' || fail "paket awal tidak terpasang"
+fi
 
 echo "SEMUA UJI LULUS"
