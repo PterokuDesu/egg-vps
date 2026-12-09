@@ -61,7 +61,7 @@
             "name": "Paket awal",
             "description": "Dipasang sekali saat sistem pertama kali dipasang. minimal = tanpa paket tambahan, dasar = nano, curl, wget, git, unzip, htop, pengembang = dasar ditambah kompiler dan Python.",
             "env_variable": "PAKET_AWAL",
-            "default_value": "dasar",
+            "default_value": "minimal",
             "user_viewable": true,
             "user_editable": true,
             "rules": "required|string|in:minimal,dasar,pengembang",
