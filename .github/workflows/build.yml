@@ -51,7 +51,50 @@ jobs:
           cache-from: type=gha,scope=vps
           cache-to: type=gha,mode=max,scope=vps
       - name: Smoke test
-        run: bash tests/smoke.sh vps-test:latest ${{ matrix.distro }}
+        shell: bash
+        run: |
+          mkdir -p hasil
+          bash tests/smoke.sh vps-test:latest ${{ matrix.distro }} 2>&1 | tee hasil/${{ matrix.distro }}.txt
+      - name: Simpan log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: log-${{ matrix.distro }}
+          path: hasil/${{ matrix.distro }}.txt
+          if-no-files-found: ignore
+
+  ringkasan:
+    name: ringkasan
+    needs: test
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: log-*
+          path: log
+      - name: Gabungkan semua hasil jadi satu
+        shell: bash
+        run: |
+          {
+            echo '## Ringkasan uji semua distro'
+            echo
+            for f in log/*/*.txt; do
+              [ -f "$f" ] || continue
+              n="$(basename "$f" .txt)"
+              if grep -q 'SEMUA UJI LULUS' "$f"; then echo "- LULUS: $n"; else echo "- GAGAL: $n"; fi
+            done
+            echo
+            for f in log/*/*.txt; do
+              [ -f "$f" ] || continue
+              grep -q 'SEMUA UJI LULUS' "$f" && continue
+              echo
+              echo "### $(basename "$f" .txt)"
+              echo '```'
+              grep -v -E 'Child connection|Exit before auth|Exit \(root\)|Password auth succeeded|Pubkey auth succeeded' "$f" | tail -n 35
+              echo '```'
+            done
+          } | tee -a "$GITHUB_STEP_SUMMARY"
 
   push:
     needs: test
