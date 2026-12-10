@@ -1,12 +1,6 @@
 #!/usr/bin/env bash
 set -u
 
-# ============================================================
-#  VPS Container (SSH, Linux)
-#  Sistem Linux berada langsung di folder server (/home/container),
-#  jadi File Manager, SFTP, dan SSH melihat isi yang sama.
-# ============================================================
-
 HOME_DIR="${VPS_HOME:-/home/container}"
 ROOTFS="$HOME_DIR"
 META="$ROOTFS/.vps"
@@ -14,13 +8,11 @@ LIB="${VPS_LIB:-/opt/vps}"
 PORT="${SERVER_PORT:-2222}"
 cd "$HOME_DIR" || exit 1
 
-# Salinan skrip di /tmp supaya reinstall (yang menghapus isi folder) tetap bisa menjalankan ulang skrip ini.
 if [ -z "${VPS_SELF:-}" ]; then
     VPS_SELF="$(mktemp /tmp/vps-start.XXXXXX 2>/dev/null)" && cp "$0" "$VPS_SELF" 2>/dev/null || VPS_SELF="$0"
     export VPS_SELF
 fi
 
-# ---------- warna ----------
 G=$'\033[1;32m'; Y=$'\033[1;33m'; R=$'\033[1;31m'; D=$'\033[2m'; N=$'\033[0m'
 CY=$'\033[36m'; W=$'\033[1;37m'
 M=$'\033[1;35m'; CYB=$'\033[1;36m'
@@ -35,7 +27,6 @@ case "$(uname -m)" in
     *) err "Arsitektur $(uname -m) tidak didukung."; exit 1 ;;
 esac
 
-# ---------- daftar distro ----------
 DISTRO_KEYS=(debian-13 debian-12 ubuntu-26.04 ubuntu-24.04 ubuntu-22.04 alpine-3.23 alpine-3.22
              almalinux-10 almalinux-9 rocky-10 rocky-9 fedora-44 fedora-43 arch kali opensuse-tumbleweed)
 
@@ -67,7 +58,6 @@ want_packages() {
     [ "${PAKET_AWAL:-dasar}" != "minimal" ] || [ -n "${PAKET_TAMBAHAN:-}" ]
 }
 
-# ---------- pemasangan sistem ----------
 install_rootfs() {
     local total=2; want_packages && total=3
     stepn 1 "$total" "Mengunduh $PRETTY..."
@@ -110,7 +100,6 @@ else
     install_rootfs || exit 1
 fi
 
-# ---------- proot ----------
 PROOT_ARGS=(-0 --kill-on-exit -r "$ROOTFS" -b /dev -b /proc -b /sys -w /root)
 guest() {
     proot "${PROOT_ARGS[@]}" /usr/bin/env -i HOME=/root TERM="${TERM:-xterm}" LANG=C.UTF-8 TZ="${TZ:-UTC}" \
@@ -172,7 +161,6 @@ if [ -n "${SSH_PUBLIC_KEY:-}" ]; then
     chmod 600 "$ROOTFS/root/.ssh/authorized_keys"
 fi
 
-# ---------- paket awal (hanya saat pemasangan pertama) ----------
 install_packages() {
     local mgr=""
     if   [ -x "$ROOTFS/usr/bin/apt-get" ]; then mgr=apt
@@ -228,7 +216,6 @@ if [ "$FIRST_RUN" = "1" ] && want_packages; then
     install_packages
 fi
 
-# ---------- alamat publik ----------
 is_public_ipv4() {
     [[ "$1" =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]] || return 1
     local a=$((10#${BASH_REMATCH[1]})) b=$((10#${BASH_REMATCH[2]})) i
@@ -250,10 +237,8 @@ detect_host() {
     done
 }
 
-# ---------- tampilan ----------
 HOST=""
 
-# $1 = password untuk ditampilkan (kosong = tidak ditampilkan)
 banner() {
     local host_show="${HOST:-lihat tab Network di panel}"
     echo
@@ -344,15 +329,25 @@ tanya_reinstall() {
     echo -e "Lanjutkan? ${W}[y/N]${N}"
 }
 
-# ---------- jalankan SSH ----------
 DB_ARGS=(-F -E -m -T 4 -p "0.0.0.0:$PORT" -r /etc/dropbear/dropbear_ed25519_host_key -r /etc/dropbear/dropbear_rsa_host_key)
 is_on "${ALLOW_FORWARDING:-0}" || DB_ARGS+=(-j -k)
 
 SSH_PID=""
 STOPPING=0
 REINSTALL=0
-trap 'STOPPING=1; kill -TERM "$SSH_PID" 2>/dev/null' INT TERM
-trap 'REINSTALL=1; kill -TERM "$SSH_PID" 2>/dev/null' USR1
+stop_ssh() {
+    local s _
+    [ -n "$SSH_PID" ] || return 0
+    for s in INT TERM KILL; do
+        kill "-$s" "$SSH_PID" 2>/dev/null || return 0
+        for _ in 1 2 3 4 5 6 7 8; do
+            kill -0 "$SSH_PID" 2>/dev/null || return 0
+            sleep 0.25
+        done
+    done
+}
+trap 'STOPPING=1; stop_ssh' INT TERM
+trap 'REINSTALL=1; stop_ssh' USR1
 exec 3<&0
 
 env --default-signal=INT,QUIT proot "${PROOT_ARGS[@]}" /usr/bin/env -i HOME=/root TERM=xterm LANG=C.UTF-8 TZ="${TZ:-UTC}" \
@@ -370,7 +365,6 @@ if [ "$ready" != "1" ]; then err "SSH server tidak berhasil dijalankan di port $
 HOST="$(detect_host)"
 banner "$SHOW_PW"
 
-# ---------- Console ----------
 (
     pending=""; target=""
     while :; do
@@ -426,7 +420,7 @@ done
 kill "$CONSOLE_PID" 2>/dev/null
 wait "$CONSOLE_PID" 2>/dev/null
 
-if [ "$REINSTALL" = "1" ]; then
+if [ "$REINSTALL" = "1" ] && [ "$STOPPING" != "1" ]; then
     target="$(cat /tmp/vps-reinstall 2>/dev/null)"; rm -f /tmp/vps-reinstall
     echo "Menghapus sistem lama..."
     if [ -n "$HOME_DIR" ] && [ "$HOME_DIR" != "/" ]; then
